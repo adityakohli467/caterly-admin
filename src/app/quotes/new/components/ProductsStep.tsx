@@ -73,12 +73,48 @@ interface CartProduct {
 }
 
 // Sortable Item Component
+// Typable quantity input: lets the user clear/type freely, commits (min 1) on change when valid and on blur
+export function QtyInput({ value, onCommit, className = "" }: { value: number; onCommit: (v: number) => void; className?: string }) {
+  const [text, setText] = useState(String(value))
+  const [focused, setFocused] = useState(false)
+
+  useEffect(() => {
+    if (!focused) setText(String(value))
+  }, [value, focused])
+
+  return (
+    <input
+      type="text"
+      inputMode="numeric"
+      pattern="[0-9]*"
+      value={text}
+      onFocus={(e) => { setFocused(true); e.target.select() }}
+      onChange={(e) => {
+        const digits = e.target.value.replace(/\D/g, "")
+        setText(digits)
+        const n = parseInt(digits, 10)
+        if (n >= 1) onCommit(n)
+      }}
+      onBlur={() => {
+        setFocused(false)
+        const n = parseInt(text, 10)
+        const final = n >= 1 ? n : 1
+        setText(String(final))
+        onCommit(final)
+      }}
+      onClick={(e) => e.stopPropagation()}
+      className={`text-center bg-transparent outline-none focus:ring-1 focus:ring-[#C62828] rounded ${className}`}
+      style={{ fontFamily: 'Albert Sans' }}
+    />
+  )
+}
+
 function SortableCartItem({ item, index, onRemove, onQuantityChange, onAddOnQuantityChange, onCommentChange }: {
   item: CartProduct
   index: number
   onRemove: (index: number) => void
-  onQuantityChange: (index: number, delta: number) => void
-  onAddOnQuantityChange: (cartIndex: number, addonIndex: number, delta: number) => void
+  onQuantityChange: (index: number, value: number) => void
+  onAddOnQuantityChange: (cartIndex: number, addonIndex: number, value: number) => void
   onCommentChange: (index: number, comment: string) => void
 }) {
   const {
@@ -129,16 +165,14 @@ function SortableCartItem({ item, index, onRemove, onQuantityChange, onAddOnQuan
           <div className="flex items-center justify-between mb-2">
             <div className="flex items-center gap-2 bg-gray-100 rounded-md">
               <button
-                onClick={() => onQuantityChange(index, -1)}
+                onClick={() => onQuantityChange(index, Math.max(1, item.quantity - 1))}
                 className="px-2 py-1 text-gray-600 hover:text-gray-900"
               >
                 -
               </button>
-              <span className="text-sm font-medium" style={{ fontFamily: 'Albert Sans' }}>
-                {item.quantity}
-              </span>
+              <QtyInput value={item.quantity} onCommit={(v) => onQuantityChange(index, v)} className="w-14 text-sm font-medium" />
               <button
-                onClick={() => onQuantityChange(index, 1)}
+                onClick={() => onQuantityChange(index, item.quantity + 1)}
                 className="px-2 py-1 text-gray-600 hover:text-gray-900"
               >
                 +
@@ -169,16 +203,14 @@ function SortableCartItem({ item, index, onRemove, onQuantityChange, onAddOnQuan
               <div className="flex items-center gap-2">
                 <div className="flex items-center gap-1 bg-gray-100 rounded-md">
                   <button
-                    onClick={() => onAddOnQuantityChange(index, addonIndex, -1)}
+                    onClick={() => onAddOnQuantityChange(index, addonIndex, Math.max(1, addon.quantity - 1))}
                     className="px-1.5 py-0.5 text-xs text-gray-600 hover:text-gray-900"
                   >
                     -
                   </button>
-                  <span className="text-xs font-medium" style={{ fontFamily: 'Albert Sans' }}>
-                    {addon.quantity}
-                  </span>
+                  <QtyInput value={addon.quantity} onCommit={(v) => onAddOnQuantityChange(index, addonIndex, v)} className="w-12 text-xs font-medium" />
                   <button
-                    onClick={() => onAddOnQuantityChange(index, addonIndex, 1)}
+                    onClick={() => onAddOnQuantityChange(index, addonIndex, addon.quantity + 1)}
                     className="px-1.5 py-0.5 text-xs text-gray-600 hover:text-gray-900"
                   >
                     +
@@ -442,28 +474,25 @@ export function ProductsStep({ data, onUpdate, onNext, onBack }: ProductsStepPro
     setCart(cart.filter((_, i) => i !== index))
   }
 
-  const handleQuantityChange = (productId: number, delta: number) => {
-    const current = quantities[productId] || 1
-    const newValue = Math.max(1, current + delta)
-    setQuantities({ ...quantities, [productId]: newValue })
+  // All quantity handlers take an absolute value (typed or computed from +/- buttons)
+  const handleQuantityChange = (productId: number, value: number) => {
+    setQuantities({ ...quantities, [productId]: Math.max(1, value) })
   }
 
-  const handleOptionQuantityChange = (key: string, delta: number) => {
-    const current = optionQuantities[key] || 1
-    const newValue = Math.max(1, current + delta)
-    setOptionQuantities({ ...optionQuantities, [key]: newValue })
+  const handleOptionQuantityChange = (key: string, value: number) => {
+    setOptionQuantities({ ...optionQuantities, [key]: Math.max(1, value) })
   }
 
-  const handleCartItemQuantityChange = (index: number, delta: number) => {
+  const handleCartItemQuantityChange = (index: number, value: number) => {
     const newCart = [...cart]
-    newCart[index].quantity = Math.max(1, newCart[index].quantity + delta)
+    newCart[index].quantity = Math.max(1, value)
     setCart(newCart)
     onUpdate({ products: newCart })
   }
 
-  const handleCartAddOnQuantityChange = (cartIndex: number, addonIndex: number, delta: number) => {
+  const handleCartAddOnQuantityChange = (cartIndex: number, addonIndex: number, value: number) => {
     const newCart = [...cart]
-    newCart[cartIndex].add_ons[addonIndex].quantity = Math.max(1, newCart[cartIndex].add_ons[addonIndex].quantity + delta)
+    newCart[cartIndex].add_ons[addonIndex].quantity = Math.max(1, value)
     setCart(newCart)
     onUpdate({ products: newCart })
   }
@@ -651,16 +680,18 @@ export function ProductsStep({ data, onUpdate, onNext, onBack }: ProductsStepPro
                         <td className="px-4 py-4">
                           <div className="flex items-center gap-2 bg-gray-100 rounded-md w-fit">
                             <button
-                              onClick={() => handleQuantityChange(product.product_id, -1)}
+                              onClick={() => handleQuantityChange(product.product_id, (quantities[product.product_id] || 1) - 1)}
                               className="px-3 py-1 text-gray-600 hover:text-gray-900"
                             >
                               -
                             </button>
-                            <span className="text-sm font-medium" style={{ fontFamily: 'Albert Sans' }}>
-                              {quantities[product.product_id] || 1}
-                            </span>
+                            <QtyInput
+                              value={quantities[product.product_id] || 1}
+                              onCommit={(v) => handleQuantityChange(product.product_id, v)}
+                              className="w-14 text-sm font-medium"
+                            />
                             <button
-                              onClick={() => handleQuantityChange(product.product_id, 1)}
+                              onClick={() => handleQuantityChange(product.product_id, (quantities[product.product_id] || 1) + 1)}
                               className="px-3 py-1 text-gray-600 hover:text-gray-900"
                             >
                               +
@@ -718,21 +749,18 @@ export function ProductsStep({ data, onUpdate, onNext, onBack }: ProductsStepPro
                                       </div>
                                       <div className="flex items-center gap-2 bg-white border border-gray-300 rounded-md" onClick={(e) => e.stopPropagation()}>
                                         <button
-                                          onClick={(e) => { e.stopPropagation(); handleOptionQuantityChange(key, -1) }}
+                                          onClick={(e) => { e.stopPropagation(); handleOptionQuantityChange(key, (optionQuantities[key] || 1) - 1) }}
                                           className="px-2 py-1 text-gray-600 hover:text-gray-900"
                                         >
                                           -
                                         </button>
-                                        <input
-                                          type="number"
-                                          min="1"
+                                        <QtyInput
                                           value={optionQuantities[key] || 1}
-                                          onChange={(e) => handleOptionQuantityChange(key, parseInt(e.target.value) || 1)}
-                                          className="px-2 py-1 text-gray-600 hover:text-gray-900"
+                                          onCommit={(v) => handleOptionQuantityChange(key, v)}
+                                          className="w-14 py-1 text-sm text-gray-700"
                                         />
-                                        
                                         <button
-                                          onClick={(e) => { e.stopPropagation(); handleOptionQuantityChange(key, 1) }}
+                                          onClick={(e) => { e.stopPropagation(); handleOptionQuantityChange(key, (optionQuantities[key] || 1) + 1) }}
                                           className="px-2 py-1 text-gray-600 hover:text-gray-900"
                                         >
                                           +

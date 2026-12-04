@@ -16,6 +16,7 @@ import { DndContext, closestCenter, KeyboardSensor, PointerSensor, useSensor, us
 import { arrayMove, SortableContext, sortableKeyboardCoordinates, useSortable, verticalListSortingStrategy } from "@dnd-kit/sortable"
 import { CSS } from "@dnd-kit/utilities"
 import { QuoteData } from "../page"
+import { QtyInput } from "./ProductsStep"
 import api from "@/lib/api"
 import { locationsAPI } from "@/lib/api"
 import { toast } from "sonner"
@@ -99,7 +100,7 @@ function SortableProductItem({ product, index, onReorder, onUpdateQuantity }: {
           >
             -
           </button>
-          <span className="min-w-[20px] text-center font-medium">{product.quantity}</span>
+          <QtyInput value={product.quantity} onCommit={(v) => onUpdateQuantity(index, v)} className="w-14 font-medium" />
           <button
             onClick={() => onUpdateQuantity(index, product.quantity + 1)}
             className="px-2 py-1 text-gray-600 hover:bg-gray-200 rounded-r-md transition-colors"
