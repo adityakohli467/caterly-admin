@@ -723,9 +723,14 @@ export function ProductsStep({ data, onUpdate, onNext, onBack }: ProductsStepPro
                                         >
                                           -
                                         </button>
-                                        <span className="text-sm font-medium" style={{ fontFamily: 'Albert Sans' }}>
-                                          {optionQuantities[key] || 1}
-                                        </span>
+                                        <input
+                                          type="number"
+                                          min="1"
+                                          value={optionQuantities[key] || 1}
+                                          onChange={(e) => handleOptionQuantityChange(key, parseInt(e.target.value) || 1)}
+                                          className="px-2 py-1 text-gray-600 hover:text-gray-900"
+                                        />
+                                        
                                         <button
                                           onClick={(e) => { e.stopPropagation(); handleOptionQuantityChange(key, 1) }}
                                           className="px-2 py-1 text-gray-600 hover:text-gray-900"
