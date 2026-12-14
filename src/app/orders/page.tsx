@@ -313,8 +313,14 @@ export default function OrdersPage() {
             break;
         }
       } else {
-        // Default sort: order_id descending
-        return (b.order_id || 0) - (a.order_id || 0);
+        // Default sort: by delivery date/time (keeps today's orders on top)
+        const ta = parseDeliveryDT(a).getTime()
+        const tb = parseDeliveryDT(b).getTime()
+        if (ta === 0 && tb !== 0) return 1     // no delivery date goes last
+        if (tb === 0 && ta !== 0) return -1
+        const ascending = !searchQuery && (selectedTab === 'future' || selectedTab === 'reminder')
+        if (ta !== tb) return ascending ? ta - tb : tb - ta
+        return (b.order_id || 0) - (a.order_id || 0)
       }
 
       if (valA < valB) return sortDirection === 'asc' ? -1 : 1;

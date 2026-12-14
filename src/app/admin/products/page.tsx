@@ -697,9 +697,14 @@ export default function ProductsPage() {
     })
   }
 
-  const handleOptionToggle = (optionValueId: number) => {
+  const handleOptionToggle = (optionValueId: number, radioGroupValueIds?: number[]) => {
     setSelectedOptions(prev => {
       const exists = prev.find(o => o.option_value_id === optionValueId)
+      if (radioGroupValueIds) {
+        // radio: one value per option group; clicking the selected one un-selects it
+        const withoutGroup = prev.filter(o => !radioGroupValueIds.includes(o.option_value_id))
+        return exists ? withoutGroup : [...withoutGroup, { option_value_id: optionValueId, option_price: 0 }]
+      }
       if (exists) {
         return prev.filter(o => o.option_value_id !== optionValueId)
       } else {
@@ -1861,7 +1866,8 @@ export default function ProductsPage() {
                                   type={optionType === 'checkbox' ? 'checkbox' : optionType === 'radio' ? 'radio' : 'checkbox'}
                                   name={optionType === 'radio' ? `option-${option.option_id}` : undefined}
                                   checked={isSelected}
-                                  onChange={() => handleOptionToggle(value.option_value_id)}
+                                  onClick={optionType === 'radio' ? () => handleOptionToggle(value.option_value_id, option.values.map((v: any) => v.option_value_id)) : undefined}
+                                  onChange={optionType === 'radio' ? () => {} : () => handleOptionToggle(value.option_value_id)}
                                   className="rounded border-gray-300"
                                 />
                                 <span className="text-sm text-gray-700" style={{ fontFamily: 'Albert Sans' }}>

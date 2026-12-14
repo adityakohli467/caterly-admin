@@ -19,7 +19,7 @@ interface AuthState {
   login: (username: string, password: string) => Promise<void>
   logout: () => void
   checkAuth: () => Promise<void>
-  refreshAccessToken: () => Promise<boolean>
+  refreshAccessToken: () => Promise<boolean | 'error'>
 }
 
 export const useAuthStore = create<AuthState>()(
@@ -61,7 +61,7 @@ export const useAuthStore = create<AuthState>()(
         }
       },
 
-      refreshAccessToken: async (): Promise<boolean> => {
+      refreshAccessToken: async (): Promise<boolean | 'error'> => {
         const { refreshToken } = get()
         if (!refreshToken) return false
 
@@ -88,9 +88,13 @@ export const useAuthStore = create<AuthState>()(
           }
 
           return true
-        } catch {
-          // Refresh token is also expired/invalid — real logout needed
-          return false
+        } catch (err) {
+          // Only a 401/403 means the refresh token is truly invalid — real logout needed.
+          // Timeouts, 5xx and network errors are transient: keep the session.
+          if (axios.isAxiosError(err) && (err.response?.status === 401 || err.response?.status === 403)) {
+            return false
+          }
+          return 'error'
         }
       },
 
@@ -139,6 +143,7 @@ export const useAuthStore = create<AuthState>()(
             // Access token expired — try to refresh it
             if (error.response?.status === 401) {
               const refreshed = await refreshAccessToken()
+              if (refreshed === 'error') return // transient failure — keep the session
               if (refreshed) {
                 // Refreshed successfully — re-fetch user info
                 try {
@@ -160,9 +165,6 @@ export const useAuthStore = create<AuthState>()(
               return
             }
           }
-
-          // Unhandled error — logout if not network related
-          get().logout()
         }
       },
     }),

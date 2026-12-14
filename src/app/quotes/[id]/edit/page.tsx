@@ -147,10 +147,26 @@ export default function EditQuotePage() {
           let rawTime: string | undefined = undefined
           if (quote.delivery_date_time) {
             const dtStr = quote.delivery_date_time.toString()
-            const normalized = dtStr.replace('T', ' ').replace('Z', '').split('+')[0]
-            const parts = normalized.split(' ')
-            rawDate = parts[0] // "2026-03-20"
-            rawTime = parts[1] ? parts[1].slice(0, 5) : undefined // "14:30"
+            if (/(Z|[+-]\d{2}:?\d{2})$/.test(dtStr)) {
+              // UTC ISO string / offset string: convert to Sydney time
+              const d = new Date(dtStr)
+              if (!isNaN(d.getTime())) {
+                const p = Object.fromEntries(
+                  new Intl.DateTimeFormat('en-CA', {
+                    timeZone: 'Australia/Sydney',
+                    year: 'numeric', month: '2-digit', day: '2-digit',
+                    hour: '2-digit', minute: '2-digit', hourCycle: 'h23',
+                  }).formatToParts(d).map(x => [x.type, x.value])
+                )
+                rawDate = `${p.year}-${p.month}-${p.day}`
+                rawTime = `${p.hour}:${p.minute}`
+              }
+            } else {
+              // Naive string: read literally
+              const parts = dtStr.replace('T', ' ').split(' ')
+              rawDate = parts[0] // "2026-03-20"
+              rawTime = parts[1] ? parts[1].slice(0, 5) : undefined // "14:30"
+            }
           }
           
           // Ensure all customer fields are properly set, handling null/undefined values

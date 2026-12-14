@@ -84,6 +84,12 @@ api.interceptors.response.use(
       try {
         const success = await useAuthStore.getState().refreshAccessToken()
 
+        if (success === 'error') {
+          onTokenRefreshed('')
+          isRefreshing = false
+          return Promise.reject(error)
+        }
+
         if (success) {
           const newToken = useAuthStore.getState().token as string
           onTokenRefreshed(newToken)
