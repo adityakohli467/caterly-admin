@@ -43,6 +43,7 @@ interface Category {
   parent_category_name?: string | null
   sort_order?: number | null
   is_healthy_choice?: boolean
+  single_page_checkout?: boolean
 }
 
 // ─── Sortable Item Component for Modal ─────────────────────────────────────────
@@ -103,6 +104,7 @@ export default function CategoriesPage() {
   const [categoryName, setCategoryName] = useState("")
   const [parentCategoryId, setParentCategoryId] = useState<number | null>(null)
   const [isHealthyChoice, setIsHealthyChoice] = useState(false)
+  const [singlePageCheckout, setSinglePageCheckout] = useState(false)
   const [sortOrder, setSortOrder] = useState<string>("0")
   const [errors, setErrors] = useState<{ category_name?: string }>({})
 
@@ -215,6 +217,7 @@ export default function CategoriesPage() {
     setCategoryName("")
     setParentCategoryId(null)
     setIsHealthyChoice(false)
+    setSinglePageCheckout(false)
     setSortOrder("0")
     setIsSubcategory(false)
     setSelectedCategory(null)
@@ -227,7 +230,7 @@ export default function CategoriesPage() {
     setErrors(newErrors)
     if (Object.keys(newErrors).length > 0) return
 
-    const data = { category_name: categoryName, parent_category_id: parentCategoryId, is_healthy_choice: isHealthyChoice, sort_order: parseInt(sortOrder) || 0 }
+    const data = { category_name: categoryName, parent_category_id: parentCategoryId, is_healthy_choice: isHealthyChoice, single_page_checkout: singlePageCheckout, sort_order: parseInt(sortOrder) || 0 }
     if (selectedCategory) {
       updateCategoryMutation.mutate({ id: selectedCategory.category_id, ...data })
     } else {
@@ -240,6 +243,7 @@ export default function CategoriesPage() {
     setCategoryName(category.category_name)
     setParentCategoryId(category.parent_category_id || null)
     setIsHealthyChoice(category.is_healthy_choice || false)
+    setSinglePageCheckout(category.single_page_checkout || false)
     setSortOrder(category.sort_order?.toString() || "0")
     setIsSubcategory(true) // Always allow parent selection in edit mode
     setShowEditModal(true)
@@ -347,12 +351,13 @@ export default function CategoriesPage() {
               <th className="px-8 py-5 text-left text-sm font-semibold text-gray-500 uppercase tracking-wider">Category</th>
               <th className="px-8 py-5 text-left text-sm font-semibold text-gray-500 uppercase tracking-wider">Parent Category</th>
               <th className="px-8 py-5 text-left text-sm font-semibold text-gray-500 uppercase tracking-wider">Healthy Choice</th>
+              <th className="px-8 py-5 text-left text-sm font-semibold text-gray-500 uppercase tracking-wider">Single Page</th>
               <th className="px-8 py-5 text-left text-sm font-semibold text-gray-500 uppercase tracking-wider">Actions</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-gray-50">
             {isLoading ? (
-              <tr><td colSpan={4} className="text-center py-10 text-gray-400">Loading categories...</td></tr>
+              <tr><td colSpan={5} className="text-center py-10 text-gray-400">Loading categories...</td></tr>
             ) : filteredCategories.map((category) => (
               <tr key={category.category_id} className="hover:bg-gray-50/50 transition-colors">
                 <td className="px-8 py-5 text-sm font-medium text-gray-900 uppercase">
@@ -364,6 +369,13 @@ export default function CategoriesPage() {
                 </td>
                 <td className="px-8 py-5 text-sm">
                   {category.is_healthy_choice ? (
+                    <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-green-100 text-green-800">Yes</span>
+                  ) : (
+                    <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-gray-100 text-gray-500">No</span>
+                  )}
+                </td>
+                <td className="px-8 py-5 text-sm">
+                  {category.single_page_checkout ? (
                     <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-green-100 text-green-800">Yes</span>
                   ) : (
                     <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-gray-100 text-gray-500">No</span>
@@ -470,6 +482,21 @@ export default function CategoriesPage() {
                 <div className="w-11 h-6 bg-gray-200 peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-green-100 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-green-500"></div>
               </label>
               <Label className="text-sm font-semibold text-gray-700">Is Healthy Choice</Label>
+            </div>
+            <div className="space-y-1">
+              <div className="flex items-center gap-3">
+                <label className="relative inline-flex items-center cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={singlePageCheckout}
+                    onChange={(e) => setSinglePageCheckout(e.target.checked)}
+                    className="sr-only peer"
+                  />
+                  <div className="w-11 h-6 bg-gray-200 peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-green-100 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-green-500"></div>
+                </label>
+                <Label className="text-sm font-semibold text-gray-700">Single Page Checkout</Label>
+              </div>
+              <p className="text-xs text-gray-500">Products in this category are listed on one page where customers pick quantity and add-ons and add to cart directly.</p>
             </div>
             {isHealthyChoice && (
               <div className="space-y-2">
